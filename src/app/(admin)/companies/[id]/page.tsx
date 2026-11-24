@@ -91,10 +91,15 @@ export default function CompanyDetailPage({
   };
 
   const handleReject = async () => {
+    // The reason is shown to the client in the app — never send a placeholder.
+    const notes = window.prompt(
+      "Rejection reason? The client will see this in the app.",
+    )?.trim();
+    if (!notes) return;
     try {
       await reject.mutateAsync({
         companyId: company.id,
-        notes: "Rejected via admin dashboard",
+        notes,
       });
       toast.success("Company rejected", `${company.name} was rejected`);
     } catch (e) {
@@ -332,6 +337,9 @@ export default function CompanyDetailPage({
                       <th className="hidden md:table-cell text-left py-3 px-4 text-xs font-medium text-neutral-500 uppercase tracking-wider">
                         Completed
                       </th>
+                      <th className="text-left py-3 px-4 text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                        Reason
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
@@ -350,6 +358,15 @@ export default function CompanyDetailPage({
                           {v.completedAt
                             ? formatDate(v.completedAt)
                             : "—"}
+                        </td>
+                        <td
+                          className={
+                            v.status === "FAILED"
+                              ? "py-3 px-4 text-xs text-danger-700"
+                              : "py-3 px-4 text-xs text-neutral-500"
+                          }
+                        >
+                          {v.notes || "—"}
                         </td>
                       </tr>
                     ))}

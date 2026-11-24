@@ -159,7 +159,23 @@ function StepRow({ step }: { step: KycStep }) {
           {last && <span>{last}</span>}
         </div>
         {step.notes && (
-          <p className="pt-1 text-xs italic text-neutral-500">{step.notes}</p>
+          <p
+            className={
+              step.status === "FAILED"
+                ? "pt-1 text-xs text-danger-700"
+                : "pt-1 text-xs italic text-neutral-500"
+            }
+          >
+            {step.status === "FAILED" ? (
+              <span className="font-semibold">Reason: </span>
+            ) : null}
+            {step.notes}
+          </p>
+        )}
+        {step.informational && step.status === "FAILED" && (
+          <p className="pt-0.5 text-[11px] text-neutral-400">
+            Informational — this does not reject the account.
+          </p>
         )}
       </div>
     </li>
@@ -224,6 +240,12 @@ export function KycProgressCard({
             <span className="font-bold">
               {progress.failedSteps.join(", ")} failed.
             </span>{" "}
+            {progress.rejectionReason ? (
+              <>
+                <span className="font-semibold">Reason:</span>{" "}
+                {progress.rejectionReason}{" "}
+              </>
+            ) : null}
             A failed check rejects the account regardless of whether the level
             is required. A successful retry of the same check clears it.
           </p>

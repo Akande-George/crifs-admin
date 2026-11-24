@@ -61,7 +61,10 @@ export interface KycStep {
   attempts: number;
   lastAttemptAt: string | null;
   completedAt: string | null;
+  /** Provider's or admin's reason — e.g. why the check failed. */
   notes: string | null;
+  /** Shown but never gates — e.g. BVN match: a failure here does not reject. */
+  informational?: boolean;
 }
 
 /** Headline numbers only — what list endpoints return. */
@@ -84,6 +87,8 @@ export interface KycProgressSummary {
 export interface KycProgress extends KycProgressSummary {
   subject: "INVESTOR" | "COMPANY";
   steps: KycStep[];
+  /** Why the account is REJECTED — the failed check's reason. Null otherwise. */
+  rejectionReason?: string | null;
 }
 
 export interface UserListItem {

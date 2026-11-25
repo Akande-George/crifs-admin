@@ -219,6 +219,35 @@ export const adminApi = {
     );
     return data;
   },
+  async reportSummary(params: { from: string; to: string }): Promise<ReportSummary> {
+    const { data } = await apiClient.get<ApiResponse<ReportSummary>>(
+      "/admin/reports",
+      { params },
+    );
+    return data.data;
+  },
+  async reportTimeseries(months = 12): Promise<ReportMonth[]> {
+    const { data } = await apiClient.get<ApiResponse<ReportMonth[]>>(
+      "/admin/reports/timeseries",
+      { params: { months } },
+    );
+    return data.data;
+  },
+  /** Downloads a CSV export; resolves with the file for the browser to save. */
+  async exportReport(
+    dataset: ReportDataset,
+    params: { from: string; to: string },
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await apiClient.get<Blob>(`/admin/reports/export/${dataset}`, {
+      params,
+      responseType: "blob",
+      timeout: 120_000,
+    });
+    const disposition = String(res.headers["content-disposition"] ?? "");
+    const filename =
+      /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${dataset}.csv`;
+    return { blob: res.data, filename };
+  },
   async analytics(): Promise<AnalyticsSummary> {
     const { data } = await apiClient.get<ApiResponse<AnalyticsSummary>>(
       "/admin/analytics",
@@ -448,3 +477,52 @@ export interface AdminInvestment {
   committedAt: string;
   user: { id: string; name: string; email: string; kycStatus: KycStatus };
 }
+
+// ── Reports ─────────────────────────────────────────────────────────────
+
+export interface ReportMetric {
+  /** Money as a fixed-2 string; days/percentages as numbers; null = no data. */
+  value: string | number | null;
+  /** % change vs the previous equal-length window; null = nothing to compare. */
+  trend: number | null;
+  label: string;
+}
+
+export interface ReportSummary {
+  window: { from: string; to: string; comparedTo: { from: string; to: string } };
+  metrics: {
+    capitalDisbursed: ReportMetric;
+    capitalCommitted: ReportMetric;
+    depositsIn: ReportMetric;
+    withdrawalsPaid: ReportMetric;
+    feesCollected: ReportMetric;
+    avgReviewDays: ReportMetric;
+    refundRate: ReportMetric;
+    approvalRate: ReportMetric;
+  };
+  standing: {
+    investors: number;
+    companies: number;
+    kycVerified: number;
+    kycPending: number;
+    activeListings: number;
+    pendingRequests: number;
+  };
+  feesAwaitingReconcile: string;
+}
+
+export interface ReportMonth {
+  month: string;
+  disbursed: string;
+  committed: string;
+  deposits: string;
+}
+
+export type ReportDataset =
+  | "transactions"
+  | "investments"
+  | "withdrawals"
+  | "fees"
+  | "funding-requests"
+  | "kyc"
+  | "users";

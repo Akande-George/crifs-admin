@@ -7,6 +7,7 @@ import {
   type FeeKind,
   type FundingRequestListParams,
   type ListingListParams,
+  type ReportDataset,
   type SetFundingCapBody,
   type UpdateFeeConfigBody,
   type UserListParams,
@@ -231,6 +232,49 @@ export function useAudit(params: { page?: number; perPage?: number } = {}) {
     queryKey: ["admin", "audit", params],
     queryFn: () => adminApi.listAudit(params),
     enabled: !!token,
+  });
+}
+
+export function useReportSummary(params: { from: string; to: string }) {
+  const token = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ["admin", "reports", "summary", params],
+    queryFn: () => adminApi.reportSummary(params),
+    enabled: !!token,
+  });
+}
+
+export function useReportTimeseries(months = 12) {
+  const token = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: ["admin", "reports", "timeseries", months],
+    queryFn: () => adminApi.reportTimeseries(months),
+    enabled: !!token,
+  });
+}
+
+/** Fetches a CSV export and hands it to the browser as a download. */
+export function useExportReport() {
+  return useMutation({
+    mutationFn: async (input: {
+      dataset: ReportDataset;
+      from: string;
+      to: string;
+    }) => {
+      const { blob, filename } = await adminApi.exportReport(input.dataset, {
+        from: input.from,
+        to: input.to,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      return filename;
+    },
   });
 }
 

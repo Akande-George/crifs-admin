@@ -15,8 +15,12 @@ import {
   usePublishListing,
   useCloseListing,
   useCancelListing,
+  useUpdateListing,
 } from "@/lib/hooks/api/useAdmin";
-import type { ListingStatus } from "@/lib/api/services/admin";
+import {
+  FUNDING_DURATION_OPTIONS,
+  type ListingStatus,
+} from "@/lib/api/services/admin";
 import { formatNaira, formatDate } from "@/lib/format";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
@@ -37,6 +41,7 @@ export default function ListingDetailPage({
   const { data: listing, isLoading } = useAdminListing(id);
   const { data: investmentsPage } = useAdminListingInvestments(id);
   const publish = usePublishListing();
+  const update = useUpdateListing();
   const close = useCloseListing();
   const cancel = useCancelListing();
   const toast = useToast();
@@ -68,7 +73,20 @@ export default function ListingDetailPage({
   const raised = Number(listing.raisedAmount);
   const pct = target > 0 ? Math.min(100, (raised / target) * 100) : 0;
   const investors = investmentsPage?.data ?? [];
-  const busy = publish.isPending || close.isPending || cancel.isPending;
+  const busy =
+    publish.isPending || close.isPending || cancel.isPending || update.isPending;
+  const setDuration = (durationDays: number) =>
+    update.mutate(
+      { id, durationDays },
+      {
+        onSuccess: () => toast.success("Campaign length updated"),
+        onError: (e) =>
+          toast.error(
+            "Failed",
+            (e as { message?: string })?.message ?? "Could not update",
+          ),
+      },
+    );
 
   const run = (
     fn: typeof publish,
@@ -147,9 +165,34 @@ export default function ListingDetailPage({
           </div>
           <div>
             <p className="text-xs text-neutral-500">Closes</p>
-            <p className="text-sm font-semibold text-neutral-900">
-              {listing.closeAt ? formatDate(listing.closeAt) : "—"}
-            </p>
+            {listing.closeAt ? (
+              <p className="text-sm font-semibold text-neutral-900">
+                {formatDate(listing.closeAt)}
+              </p>
+            ) : listing.status === "DRAFT" ? (
+              <select
+                aria-label="Campaign length"
+                value={listing.durationDays ?? ""}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                disabled={busy}
+                className="h-8 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-sm font-semibold text-neutral-900 focus:border-brand-500 focus:outline-none"
+              >
+                {listing.durationDays == null && (
+                  <option value="" disabled>
+                    Choose a length
+                  </option>
+                )}
+                {[...new Set([...FUNDING_DURATION_OPTIONS, ...(listing.durationDays ? [listing.durationDays] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {d} days after publish
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <p className="text-sm font-semibold text-neutral-900">—</p>
+            )}
           </div>
         </div>
 

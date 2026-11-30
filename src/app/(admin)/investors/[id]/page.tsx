@@ -18,7 +18,9 @@ import {
   useAdminUser,
   useApproveUserKyc,
   useRejectUserKyc,
+  useSetInvestorCategory,
 } from "@/lib/hooks/api/useAdmin";
+import type { InvestorCategory } from "@/lib/api/types";
 import { StatusBadge } from "@/components/molecules/StatusBadge";
 import { KycProgressCard } from "@/components/molecules/KycProgress";
 import {
@@ -35,6 +37,129 @@ const TABS = [
   { id: "banks", label: "Bank Accounts", icon: Wallet },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+
+const CATEGORY_LABEL: Record<InvestorCategory, string> = {
+  RETAIL: "Retail",
+  SOPHISTICATED: "Sophisticated",
+  HIGH_NET_WORTH: "High net worth",
+  QUALIFIED_INSTITUTIONAL: "Qualified institutional",
+};
+
+/**
+ * SEC Crowdfunding Rules r.4(3): retail investors may invest at most 10% of
+ * net annual income per calendar year; the other categories are uncapped.
+ * Reclassifying lifts the cap, so it needs a reason (audited server-side).
+ */
+function InvestorCategoryCard({
+  userId,
+  profile,
+}: {
+  userId: string;
+  profile: {
+    annualIncome: string | null;
+    annualNetIncome: string | null;
+    investorCategory: InvestorCategory;
+    investorCategoryNotes: string | null;
+    investorCategorySetAt: string | null;
+  } | null | undefined;
+}) {
+  const current = profile?.investorCategory ?? "RETAIL";
+  const [category, setCategory] = useState<InvestorCategory>(current);
+  const [notes, setNotes] = useState("");
+  const setCat = useSetInvestorCategory();
+  const toast = useToast();
+  const income = profile?.annualNetIncome ? Number(profile.annualNetIncome) : null;
+  const changed = category !== current;
+
+  const save = () =>
+    setCat.mutate(
+      { id: userId, category, notes: notes.trim() || undefined },
+      {
+        onSuccess: () => {
+          setNotes("");
+          toast.success("Investor category updated");
+        },
+        onError: (e) =>
+          toast.error(
+            "Failed",
+            (e as { message?: string })?.message ?? "Could not update",
+          ),
+      },
+    );
+
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-surface p-5 md:col-span-2">
+      <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
+        Investor category (SEC limit)
+      </p>
+      <div className="mt-3 grid gap-4 md:grid-cols-3">
+        <div>
+          <p className="text-sm text-neutral-500">Annual net income</p>
+          <p className="text-lg font-semibold text-neutral-900">
+            {income != null ? formatNaira(income) : "Not declared"}
+          </p>
+          {profile?.annualIncome && (
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Earlier range: {profile.annualIncome}
+            </p>
+          )}
+        </div>
+        <div>
+          <p className="text-sm text-neutral-500">Yearly limit</p>
+          <p className="text-lg font-semibold text-neutral-900">
+            {current !== "RETAIL"
+              ? "No limit"
+              : income != null
+                ? formatNaira(income * 0.1)
+                : "Can't invest until income is added"}
+          </p>
+          <p className="text-xs text-neutral-400 mt-0.5">
+            Retail: 10% of net income per calendar year
+          </p>
+        </div>
+        <div className="space-y-2">
+          <select
+            aria-label="Investor category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as InvestorCategory)}
+            className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-sm text-neutral-900 focus:border-brand-500 focus:outline-none"
+          >
+            {(Object.keys(CATEGORY_LABEL) as InvestorCategory[]).map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABEL[c]}
+              </option>
+            ))}
+          </select>
+          {changed && (
+            <>
+              <input
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Reason — evidence reviewed (required)"
+                className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-sm placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none"
+              />
+              <button
+                onClick={save}
+                disabled={setCat.isPending || !notes.trim()}
+                className="h-9 w-full rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-50 transition-colors"
+              >
+                {setCat.isPending ? "Saving…" : "Save category"}
+              </button>
+            </>
+          )}
+          {profile?.investorCategorySetAt && !changed && (
+            <p className="text-xs text-neutral-400">
+              Set {formatDate(profile.investorCategorySetAt)}
+              {profile.investorCategoryNotes
+                ? ` — ${profile.investorCategoryNotes}`
+                : ""}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function InvestorDetailPage({
   params,
@@ -207,6 +332,13 @@ export default function InvestorDetailPage({
         >
           {activeTab === "overview" && (
             <div className="grid gap-4 md:grid-cols-2">
+              {investor.role === "INVESTOR" && (
+                <InvestorCategoryCard
+                  key={investor.investorProfile?.investorCategory ?? "RETAIL"}
+                  userId={investor.id}
+                  profile={investor.investorProfile}
+                />
+              )}
               <div className="rounded-xl border border-neutral-200 bg-surface p-5">
                 <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
                   Wallet

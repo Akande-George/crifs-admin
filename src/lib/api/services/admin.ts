@@ -7,6 +7,7 @@ import type {
   PaginatedResponse,
   Role,
   UserDetail,
+  InvestorCategory,
   UserListItem,
   WithdrawalListItem,
   WithdrawalStatus,
@@ -46,6 +47,18 @@ export const adminApi = {
   async getUser(id: string): Promise<UserDetail> {
     const { data } = await apiClient.get<ApiResponse<UserDetail>>(
       `/admin/users/${id}`,
+    );
+    return data.data;
+  },
+
+  async setInvestorCategory(
+    id: string,
+    category: InvestorCategory,
+    notes?: string,
+  ) {
+    const { data } = await apiClient.patch<ApiResponse<unknown>>(
+      `/admin/users/${id}/investor-category`,
+      { category, notes },
     );
     return data.data;
   },
@@ -117,10 +130,14 @@ export const adminApi = {
     >("/admin/funding-requests", { params });
     return data;
   },
-  async approveFundingRequest(id: string, reviewNotes?: string) {
+  async approveFundingRequest(
+    id: string,
+    reviewNotes?: string,
+    durationDays?: number,
+  ) {
     const { data } = await apiClient.post<
       ApiResponse<{ request: AdminFundingRequest; listing: AdminListing }>
-    >(`/admin/funding-requests/${id}/approve`, { reviewNotes });
+    >(`/admin/funding-requests/${id}/approve`, { reviewNotes, durationDays });
     return data.data;
   },
   async rejectFundingRequest(id: string, reviewNotes?: string) {
@@ -189,6 +206,16 @@ export const adminApi = {
       PaginatedResponse<AdminInvestment>
     >(`/admin/listings/${id}/investments`, { params });
     return data;
+  },
+  async updateListing(
+    id: string,
+    payload: { durationDays?: number; closeAt?: string },
+  ) {
+    const { data } = await apiClient.patch<ApiResponse<AdminListing>>(
+      `/admin/listings/${id}`,
+      payload,
+    );
+    return data.data;
   },
   async publishListing(id: string) {
     const { data } = await apiClient.post<ApiResponse<AdminListing>>(
@@ -355,6 +382,8 @@ export interface AdminFundingRequest {
   targetAmount: string;
   minInvestment: string;
   unitPrice: string;
+  /** Campaign length the company asked for, in days. */
+  durationDays: number;
   status: FundingRequestStatus;
   reviewNotes: string | null;
   reviewedAt: string | null;
@@ -389,6 +418,8 @@ export interface AdminListing {
   coverImageKey: string | null;
   openAt: string | null;
   closeAt: string | null;
+  /** Campaign length; on publish a null closeAt becomes now + this. */
+  durationDays: number | null;
   publishedAt: string | null;
   closedAt: string | null;
   createdAt: string;
@@ -526,3 +557,6 @@ export type ReportDataset =
   | "funding-requests"
   | "kyc"
   | "users";
+
+/** Campaign lengths offered (days). SEC Crowdfunding Rules r.26(a): max 60. */
+export const FUNDING_DURATION_OPTIONS = [14, 30, 45, 60] as const;

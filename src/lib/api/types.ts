@@ -106,7 +106,21 @@ export interface UserListItem {
   kycProgress: KycProgressSummary;
 }
 
+/** SEC Crowdfunding Rules r.4(3): only RETAIL is capped at 10% of income/year. */
+export type InvestorCategory =
+  | "RETAIL"
+  | "SOPHISTICATED"
+  | "HIGH_NET_WORTH"
+  | "QUALIFIED_INSTITUTIONAL";
+
 export interface UserDetail extends UserListItem {
+  investorProfile?: {
+    annualIncome: string | null;
+    annualNetIncome: string | null;
+    investorCategory: InvestorCategory;
+    investorCategoryNotes: string | null;
+    investorCategorySetAt: string | null;
+  } | null;
   anchorCustomerId: string | null;
   updatedAt: string;
   virtualAccount: {

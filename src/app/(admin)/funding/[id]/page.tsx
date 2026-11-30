@@ -18,6 +18,7 @@ import {
   useRerunFundingAi,
 } from "@/lib/hooks/api/useAdmin";
 import { formatNaira, formatDate } from "@/lib/format";
+import { FUNDING_DURATION_OPTIONS } from "@/lib/api/services/admin";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,8 @@ export default function FundingDetailPage({
   const rerun = useRerunFundingAi();
   const toast = useToast();
   const [notes, setNotes] = useState("");
+  // null = keep what the company asked for.
+  const [duration, setDuration] = useState<number | null>(null);
 
   // Company detail carries the admin-set funding cap so reviewers see
   // requested-vs-limit before approving.
@@ -89,10 +92,11 @@ export default function FundingDetailPage({
       const res = await approve.mutateAsync({
         id: fr.id,
         notes: notes || undefined,
+        durationDays: duration ?? fr.durationDays,
       });
       toast.success(
         "Approved",
-        `Draft listing created (${res.listing.id.slice(-6)}). Publish it from Marketplace.`,
+        `Draft listing created (${res.listing.id.slice(-6)}). Publish it from Marketplace — it will close ${res.listing.durationDays} days after publishing.`,
       );
     } catch (e) {
       toast.error(
@@ -144,7 +148,7 @@ export default function FundingDetailPage({
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mt-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
           <div>
             <p className="text-xs text-neutral-500">Target</p>
             <p
@@ -187,6 +191,15 @@ export default function FundingDetailPage({
               {formatNaira(Number(fr.unitPrice))}
             </p>
           </div>
+          <div>
+            <p className="text-xs text-neutral-500">Campaign length</p>
+            <p className="text-lg font-semibold text-neutral-900">
+              {fr.durationDays} days
+            </p>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Requested by the company · starts at publish
+            </p>
+          </div>
         </div>
 
         {canReview && (
@@ -198,6 +211,25 @@ export default function FundingDetailPage({
               rows={2}
               className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
+            <label className="flex items-center gap-3 text-sm text-neutral-600">
+              Campaign length
+              <select
+                value={duration ?? fr.durationDays}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                className="h-9 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-sm text-neutral-900 focus:border-brand-500 focus:outline-none"
+              >
+                {[...new Set([...FUNDING_DURATION_OPTIONS, fr.durationDays])]
+                  .sort((a, b) => a - b)
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {d} days{d === fr.durationDays ? " (requested)" : ""}
+                    </option>
+                  ))}
+              </select>
+              <span className="text-xs text-neutral-400">
+                Max 60 days (SEC crowdfunding rules)
+              </span>
+            </label>
             <div className="flex items-center gap-3">
               <button
                 onClick={onApprove}

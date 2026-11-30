@@ -1,4 +1,5 @@
 "use client";
+import type { InvestorCategory } from "@/lib/api/types";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,6 +23,24 @@ export function useAdminUsers(params: UserListParams = {}) {
     queryKey: qk.admin.users.list(params),
     queryFn: () => adminApi.listUsers(params),
     enabled: !!token,
+  });
+}
+
+export function useSetInvestorCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      category,
+      notes,
+    }: {
+      id: string;
+      category: InvestorCategory;
+      notes?: string;
+    }) => adminApi.setInvestorCategory(id, category, notes),
+    onSuccess: (_r, { id }) => {
+      void qc.invalidateQueries({ queryKey: qk.admin.users.detail(id) });
+    },
   });
 }
 
@@ -147,8 +166,15 @@ export function useAdminFundingRequests(params: FundingRequestListParams = {}) {
 export function useApproveFundingRequest() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, notes }: { id: string; notes?: string }) =>
-      adminApi.approveFundingRequest(id, notes),
+    mutationFn: ({
+      id,
+      notes,
+      durationDays,
+    }: {
+      id: string;
+      notes?: string;
+      durationDays?: number;
+    }) => adminApi.approveFundingRequest(id, notes, durationDays),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.admin.fundingRequests.all });
       void qc.invalidateQueries({ queryKey: qk.admin.listings.all });
@@ -213,6 +239,24 @@ function useListingMutation(
   return useMutation({
     mutationFn: (id: string) => fn(id),
     onSuccess: (_r, id) => {
+      void qc.invalidateQueries({ queryKey: qk.admin.listings.all });
+      void qc.invalidateQueries({ queryKey: qk.admin.listings.detail(id) });
+    },
+  });
+}
+
+export function useUpdateListing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...payload
+    }: {
+      id: string;
+      durationDays?: number;
+      closeAt?: string;
+    }) => adminApi.updateListing(id, payload),
+    onSuccess: (_r, { id }) => {
       void qc.invalidateQueries({ queryKey: qk.admin.listings.all });
       void qc.invalidateQueries({ queryKey: qk.admin.listings.detail(id) });
     },

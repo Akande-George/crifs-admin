@@ -19,6 +19,7 @@ import {
 } from "@/lib/hooks/api/useAdmin";
 import {
   FUNDING_DURATION_OPTIONS,
+  LISTING_CATEGORIES,
   type ListingStatus,
 } from "@/lib/api/services/admin";
 import { formatNaira, formatDate } from "@/lib/format";
@@ -75,6 +76,18 @@ export default function ListingDetailPage({
   const investors = investmentsPage?.data ?? [];
   const busy =
     publish.isPending || close.isPending || cancel.isPending || update.isPending;
+  const setCategory = (category: string) =>
+    update.mutate(
+      { id, category },
+      {
+        onSuccess: () => toast.success("Category updated"),
+        onError: (e) =>
+          toast.error(
+            "Failed",
+            (e as { message?: string })?.message ?? "Could not update",
+          ),
+      },
+    );
   const setDuration = (durationDays: number) =>
     update.mutate(
       { id, durationDays },
@@ -121,6 +134,22 @@ export default function ListingDetailPage({
               <span className="text-neutral-300">·</span>
               {formatDate(listing.createdAt)}
             </div>
+            <label className="mt-3 flex items-center gap-2 text-sm text-neutral-500">
+              Marketplace category
+              <select
+                aria-label="Marketplace category"
+                value={listing.category}
+                onChange={(e) => setCategory(e.target.value)}
+                disabled={busy}
+                className="h-8 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-sm text-neutral-900 focus:border-brand-500 focus:outline-none"
+              >
+                {LISTING_CATEGORIES.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <span
             className={cn(

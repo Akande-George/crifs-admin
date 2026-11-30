@@ -209,7 +209,7 @@ export const adminApi = {
   },
   async updateListing(
     id: string,
-    payload: { durationDays?: number; closeAt?: string },
+    payload: { durationDays?: number; closeAt?: string; category?: string },
   ) {
     const { data } = await apiClient.patch<ApiResponse<AdminListing>>(
       `/admin/listings/${id}`,
@@ -420,6 +420,8 @@ export interface AdminListing {
   closeAt: string | null;
   /** Campaign length; on publish a null closeAt becomes now + this. */
   durationDays: number | null;
+  /** Marketplace category key (LISTING_CATEGORIES). */
+  category: string;
   publishedAt: string | null;
   closedAt: string | null;
   createdAt: string;
@@ -560,3 +562,18 @@ export type ReportDataset =
 
 /** Campaign lengths offered (days). SEC Crowdfunding Rules r.26(a): max 60. */
 export const FUNDING_DURATION_OPTIONS = [14, 30, 45, 60] as const;
+
+/** Marketplace categories — keep in sync with crifs-api listing-categories.ts. */
+export const LISTING_CATEGORIES = [
+  { key: "agribusiness", label: "Agribusiness" },
+  { key: "fintech", label: "Fintech" },
+  { key: "healthcare", label: "Healthcare" },
+  { key: "education", label: "Education" },
+  { key: "energy", label: "Energy & utilities" },
+  { key: "technology", label: "Technology" },
+  { key: "real_estate", label: "Real estate" },
+  { key: "commerce", label: "Commerce & retail" },
+  { key: "logistics", label: "Logistics & travel" },
+  { key: "hospitality", label: "Hospitality & leisure" },
+  { key: "other", label: "Other" },
+] as const;

@@ -16,7 +16,8 @@ const securityHeaders = [
       // to nonces once the app is verified against them.
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      // Cloudinary CDN: investor profile pictures and company logos.
+      "img-src 'self' data: blob: https://res.cloudinary.com",
       "font-src 'self' data:",
       `connect-src 'self' ${API_ORIGIN}`,
       "frame-ancestors 'none'",

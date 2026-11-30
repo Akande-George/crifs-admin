@@ -114,6 +114,8 @@ export type InvestorCategory =
   | "QUALIFIED_INSTITUTIONAL";
 
 export interface UserDetail extends UserListItem {
+  /** Public URL of the profile picture, if uploaded. */
+  avatarUrl?: string | null;
   investorProfile?: {
     annualIncome: string | null;
     annualNetIncome: string | null;
@@ -183,6 +185,8 @@ export interface CompanyListItem {
 export interface CompanyDetail {
   id: string;
   name: string;
+  /** Public URL of the business logo, if uploaded. */
+  logoUrl?: string | null;
   rcNumber: string | null;
   tin: string | null;
   kycStatus: KycStatus;

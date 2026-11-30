@@ -255,6 +255,7 @@ export function useUpdateListing() {
       id: string;
       durationDays?: number;
       closeAt?: string;
+      category?: string;
     }) => adminApi.updateListing(id, payload),
     onSuccess: (_r, { id }) => {
       void qc.invalidateQueries({ queryKey: qk.admin.listings.all });

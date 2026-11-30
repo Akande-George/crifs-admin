@@ -257,9 +257,18 @@ export default function InvestorDetailPage({
       <div className="rounded-2xl border border-neutral-200 bg-surface p-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-500 font-semibold">
-              {initials}
-            </div>
+            {investor.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- remote CDN image; no next/image domain config needed
+              <img
+                src={investor.avatarUrl}
+                alt={`${investor.name} profile picture`}
+                className="h-14 w-14 rounded-full object-cover bg-brand-100"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-500 font-semibold">
+                {initials}
+              </div>
+            )}
             <div>
               <h1 className="text-xl font-semibold text-neutral-900 tracking-tight">
                 {investor.name}

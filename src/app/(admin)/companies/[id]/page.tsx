@@ -124,9 +124,18 @@ export default function CompanyDetailPage({
       <div className="rounded-2xl border border-neutral-200 bg-surface p-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-500 font-semibold">
-              {company.name.slice(0, 2).toUpperCase()}
-            </div>
+            {company.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- remote CDN image; no next/image domain config needed
+              <img
+                src={company.logoUrl}
+                alt={`${company.name} logo`}
+                className="h-14 w-14 rounded-2xl object-cover bg-brand-100"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-500 font-semibold">
+                {company.name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
             <div>
               <h1 className="text-xl font-semibold text-neutral-900 tracking-tight">
                 {company.name}
